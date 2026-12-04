@@ -1,0 +1,124 @@
+// Sound and light effects of the spells.
+// sound(): one audio sample (-1..1) at time t. light(): color of one LED at time t.
+#pragma once
+#include <math.h>
+#include <stdint.h>
+
+constexpr uint32_t SAMPLE_RATE = 44100;
+constexpr int NUM_PIXELS = 8;
+
+struct Rgb {
+  float r, g, b;  // 0..1
+};
+
+// Sound generators; reset before each spell.
+struct Synth {
+  float phase[NUM_PIXELS + 1] = {};
+  uint32_t seed = 1;
+  float smooth = 0;
+
+  // Sine wave (fast approximation), one voice per index.
+  float sine(int voice, float freq) {
+    float &p = phase[voice];
+    p += freq * (1.0f / SAMPLE_RATE);
+    if (p >= 0.5f) p -= 1;
+    const float y = 8 * p - 16 * p * fabsf(p);
+    return 0.775f * y + 0.225f * y * fabsf(y);
+  }
+
+  float noise() {
+    seed = seed * 1664525 + 1013904223;
+    return (int32_t)seed / 2147483648.0f;
+  }
+
+  // Noise without the sharp highs, like wind.
+  float wind() {
+    smooth += 0.12f * (noise() - smooth);
+    return smooth * 3;
+  }
+};
+
+struct Spell {
+  const char *name;
+  float seconds;
+  float (*sound)(Synth &synth, float t);
+  Rgb (*light)(int pixel, float t);
+};
+
+// --- Lasso: spins faster and faster, then cracks like a whip ---
+constexpr float CRACK = 0.95f;  // seconds until the whip crack
+
+inline float lassoTurns(float t) { return 4 * t + 4 * t * t; }
+
+inline float lassoSound(Synth &s, float t) {
+  if (t < CRACK) {
+    const float x = t / CRACK;
+    const float swirl = 0.5f + 0.5f * sinf(2 * (float)M_PI * lassoTurns(t));
+    return swirl * ((0.2f + 0.5f * x) * s.wind() +
+                    0.3f * s.sine(0, 220 + 500 * x + 120 * swirl));
+  }
+  const float d = t - CRACK;
+  return 0.6f * s.noise() * expf(-45 * d) +
+         0.4f * s.sine(1, 180 + 500 * expf(-9 * d)) * expf(-5 * d);
+}
+
+inline Rgb lassoLight(int pixel, float t) {
+  if (t >= CRACK) {  // white flash that fades to orange
+    const float d = t - CRACK;
+    const float glow = expf(-4 * d), white = expf(-14 * d);
+    return {glow, 0.4f * glow + 0.6f * white, white};
+  }
+  // Golden comet with a tail
+  float behind = lassoTurns(t) - (float)pixel / NUM_PIXELS;
+  behind -= floorf(behind);
+  const float glow = expf(-6 * behind);
+  return {glow, 0.5f * glow, 0};
+}
+
+// --- Wingardium Leviosa: floating bells, each note lights the next LED ---
+constexpr float NOTE_GAP = 0.2f;  // seconds between notes
+
+inline float leviosaSound(Synth &s, float t) {
+  static constexpr float NOTES[NUM_PIXELS] = {587.33f,  739.99f,  880.00f,  987.77f,
+                                              1174.66f, 1479.98f, 1760.00f, 2349.32f};
+  float sum = 0;
+  for (int i = 0; i < NUM_PIXELS; i++) {
+    const float d = t - i * NOTE_GAP;
+    if (d < 0) break;
+    // Fades out like a bell; expf() for 8 notes would be too slow here.
+    float fade = 1 - 0.6f * d;
+    if (fade <= 0) continue;
+    fade *= fade;
+    fade *= fade;
+    const float attack = d < 0.005f ? d * 200 : 1;
+    sum += s.sine(i, NOTES[i]) * attack * fade;
+  }
+  const float vibrato = 1 + 0.01f * sinf(2 * (float)M_PI * 5 * t);
+  const float pad = s.sine(NUM_PIXELS, (293.66f + 105 * t) * vibrato);
+  return 0.35f * sum + 0.12f * pad;
+}
+
+inline Rgb leviosaLight(int pixel, float t) {
+  const float d = t - pixel * NOTE_GAP;
+  if (d < 0) return {0, 0, 0};
+  const float glow = expf(-1.2f * d) * (0.7f + 0.3f * sinf(12 * t + 2 * pixel));
+  const float x = (float)pixel / (NUM_PIXELS - 1);  // purple -> cyan
+  return {0.7f * (1 - x) * glow, 0.7f * x * glow, glow};
+}
+
+// --- Lumos: a quick rise into a bright chime with warm white light ---
+inline float lumosSound(Synth &s, float t) {
+  const float rise = t < 0.15f ? t / 0.15f : 1;
+  const float fade = expf(-3 * (t - 0.15f * rise));
+  return rise * fade * (0.5f * s.sine(0, 500 + 1068 * rise) +
+                        0.3f * s.sine(1, 750 + 1602 * rise));
+}
+
+inline Rgb lumosLight(int, float t) {
+  const float glow = t < 0.15f ? t / 0.15f : expf(-1.5f * (t - 0.15f));
+  return {glow, 0.8f * glow, 0.5f * glow};
+}
+
+constexpr Spell LASSO = {"Lasso", 1.8f, lassoSound, lassoLight};
+constexpr Spell LEVIOSA = {"Wingardium Leviosa", 2.8f, leviosaSound, leviosaLight};
+constexpr Spell LUMOS = {"Lumos", 2.0f, lumosSound, lumosLight};
