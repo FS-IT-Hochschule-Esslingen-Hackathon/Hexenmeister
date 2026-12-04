@@ -42,29 +42,75 @@ void loop() {
 
 #elif defined(APP_WAND)
 // ---------------------------------------------------------------------------
-//  WAND: Geste erkennen (Auslösen vorerst per Taste 'g' im Serial Monitor)
+//  WAND: Taster drücken -> 2 s Geste (blau) -> Modell -> LED-Effekt
+//  Fallback ohne Taster: Taste 'g' im Serial Monitor (mit Countdown)
 // ---------------------------------------------------------------------------
+#include <string.h>
 #include "gesture.h"
+#include "effects.h"
+
+static const uint8_t  BUTTON_PIN  = D1;    // Taster gegen GND
+static const uint32_t DEBOUNCE_MS = 30;    // Entprellzeit
+static const float    MIN_CONFIDENCE = 0.6f;
+
+// Liefert true, wenn der Taster (entprellt) gedrückt bzw. losgelassen ist:
+// Der Pegel muss DEBOUNCE_MS lang stabil sein.
+static bool buttonStable(int level) {
+  uint32_t start = millis();
+  while (millis() - start < DEBOUNCE_MS) {
+    if (digitalRead(BUTTON_PIN) != level) return false;
+  }
+  return true;
+}
+
+// Eine Geste aufnehmen, erkennen und den passenden Effekt zeigen
+static void castSpell() {
+  effectListening();                       // blau = ich höre zu
+  GestureResult r = gestureCapture();
+  Serial.printf("=> %s (%.0f %%)\n\n", r.label, r.confidence * 100);
+
+  // Unsicher oder "nichts" -> kein Zauber
+  if (!r.ok || r.confidence < MIN_CONFIDENCE || strcmp(r.label, "nichts") == 0) {
+    effectNichts();
+  } else if (strcmp(r.label, "kreis") == 0) {
+    effectKreis();
+  } else if (strcmp(r.label, "Peitsche") == 0) {
+    effectPeitsche();
+  } else {
+    effectNichts();                        // unbekanntes Label
+  }
+  ledsOff();
+}
 
 void setup() {
   Serial.begin(115200);
-  delay(2000);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);       // nicht gedrückt = HIGH
+  effectsInit();
+  effectCalibrating();                     // lila = nicht bewegen
+  delay(2000);                             // Zeit für den Serial Monitor
   imuInit();
   Serial.println("Kalibriere – Stab nicht bewegen ...");
   imuCalibrate();
-  Serial.println("Bereit – 'g' im Serial Monitor drücken.");
+  ledsOff();
+  Serial.println("Bereit – Taster drücken (oder 'g' im Serial Monitor).");
 }
 
 void loop() {
-  if (!Serial.available()) return;
-  if (Serial.read() != 'g') return;
+  // 1) Taster: Druck startet sofort die Aufnahme
+  if (digitalRead(BUTTON_PIN) == LOW && buttonStable(LOW)) {
+    Serial.println("Taster – LOS! (2 s)");
+    castSpell();
+    // Erst weitermachen, wenn der Taster losgelassen wurde
+    while (!(digitalRead(BUTTON_PIN) == HIGH && buttonStable(HIGH))) { delay(5); }
+    return;
+  }
 
-  // Countdown, damit man den Stab in die Hand nehmen kann
-  for (int i = 3; i > 0; i--) { Serial.printf("%d ...\n", i); delay(1000); }
-  Serial.println("LOS! (2 s)");
-
-  GestureResult r = gestureCapture();
-  Serial.printf("=> %s (%.0f %%)\n\n", r.label, r.confidence * 100);
+  // 2) Fallback: 'g' im Serial Monitor, mit Countdown
+  if (Serial.available() && Serial.read() == 'g') {
+    for (int i = 3; i > 0; i--) { Serial.printf("%d ...\n", i); delay(1000); }
+    Serial.println("LOS! (2 s)");
+    castSpell();
+  }
 }
 
 #else
