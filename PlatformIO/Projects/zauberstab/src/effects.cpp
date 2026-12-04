@@ -32,34 +32,6 @@ void ledsOff() {
 void effectCalibrating() { fillAll(150, 0, 255); }  // lila
 void effectListening()   { fillAll(0, 0, 255); }    // blau
 
-void effectKreis() {
-  // Regenbogen über die 8 LEDs verteilen und weiterdrehen: 100 × 20 ms = 2 s
-  for (int step = 0; step < 100; step++) {
-    uint16_t offset = step * 1310;   // ~2 Umdrehungen des Farbkreises (65536)
-    for (uint16_t i = 0; i < LED_COUNT; i++) {
-      uint16_t hue = offset + i * (65536 / LED_COUNT);
-      strip.setPixelColor(i, strip.gamma32(strip.ColorHSV(hue)));
-    }
-    strip.show();
-    delay(20);
-  }
-  ledsOff();
-}
-
-void effectPeitsche() {
-  // Weiße Blitze
-  for (int i = 0; i < 4; i++) {
-    fillAll(255, 255, 255); delay(40);
-    ledsOff();              delay(60);
-  }
-  // Gelb ausglühen: Helligkeit langsam herunterfahren
-  for (int v = 255; v >= 0; v -= 5) {
-    fillAll(v, v * 0.6, 0);  // gelb -> orange beim Abdunkeln
-    delay(20);
-  }
-  ledsOff();
-}
-
 void effectNichts() {
   // 2× kurz gedimmt rot
   for (int i = 0; i < 2; i++) {
@@ -67,3 +39,11 @@ void effectNichts() {
     ledsOff();         delay(150);
   }
 }
+
+void effectsSetPixel(int i, float r, float g, float b) {
+  strip.setPixelColor(i, 255 * constrain(r, 0.0f, 1.0f),
+                         255 * constrain(g, 0.0f, 1.0f),
+                         255 * constrain(b, 0.0f, 1.0f));
+}
+
+void effectsShow() { strip.show(); }
