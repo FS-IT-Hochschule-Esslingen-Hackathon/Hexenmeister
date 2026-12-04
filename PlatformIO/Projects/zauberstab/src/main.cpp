@@ -42,16 +42,30 @@ void loop() {
 
 #elif defined(APP_WAND)
 // ---------------------------------------------------------------------------
-//  WAND: finale Firmware (folgt im nächsten Schritt)
+//  WAND: Geste erkennen (Auslösen vorerst per Taste 'g' im Serial Monitor)
 // ---------------------------------------------------------------------------
+#include "gesture.h"
+
 void setup() {
   Serial.begin(115200);
   delay(2000);
   imuInit();
+  Serial.println("Kalibriere – Stab nicht bewegen ...");
   imuCalibrate();
+  Serial.println("Bereit – 'g' im Serial Monitor drücken.");
 }
 
-void loop() {}
+void loop() {
+  if (!Serial.available()) return;
+  if (Serial.read() != 'g') return;
+
+  // Countdown, damit man den Stab in die Hand nehmen kann
+  for (int i = 3; i > 0; i--) { Serial.printf("%d ...\n", i); delay(1000); }
+  Serial.println("LOS! (2 s)");
+
+  GestureResult r = gestureCapture();
+  Serial.printf("=> %s (%.0f %%)\n\n", r.label, r.confidence * 100);
+}
 
 #else
 #error "Bitte APP_STREAM oder APP_WAND per Build-Flag setzen (pio run -e stream / -e wand)"
