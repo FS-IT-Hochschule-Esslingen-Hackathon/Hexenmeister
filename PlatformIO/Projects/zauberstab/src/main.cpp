@@ -49,7 +49,7 @@
 #include <Arduino.h>   // Basic Arduino functions: Serial, delay(), micros(), pins ...
 #include <Wire.h>      // The "Wire" library handles I2C communication for us
 
-#define PLOT 1   // 1 = Teleplot-Graph, 0 = CSV für Edge Impulse
+#define PLOT 0   // 1 = Teleplot-Graph, 0 = CSV für Edge Impulse
 
 
 // ---------------------------------------------------------------------------
@@ -280,8 +280,6 @@ void loop() {
 #else
   Serial.printf("%.3f,%.3f,%.3f,%.2f,%.2f,%.2f\n", ax, ay, az, gx, gy, gz);
 #endif
-
-
 
 
 }
