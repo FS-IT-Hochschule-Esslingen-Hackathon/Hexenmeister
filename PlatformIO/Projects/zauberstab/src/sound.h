@@ -2,7 +2,7 @@
 //  sound.h – Lautsprecher (MAX98357A über I²S) + Zauber abspielen
 //
 //  Verkabelung MAX98357A -> XIAO ESP32-C6:
-//    BCLK -> D8,  LRC -> D9,  DIN -> D10,  VIN -> 5V,  GND -> GND
+//    LRC -> D8,  BCLK -> D9,  DIN -> D10,  VIN -> 5V,  GND -> GND
 // ============================================================================
 #pragma once
 #include "spells.h"

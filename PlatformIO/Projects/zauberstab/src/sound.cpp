@@ -6,8 +6,8 @@
 #include "sound.h"
 #include "effects.h"
 
-static const int PIN_BCLK = D8;   // Bit-Takt
-static const int PIN_LRC  = D9;   // Links/Rechts-Takt (Word Select)
+static const int PIN_BCLK = D9;   // Bit-Takt
+static const int PIN_LRC  = D8;   // Links/Rechts-Takt (Word Select)
 static const int PIN_DIN  = D10;  // Audiodaten
 
 static const float VOLUME = 0.3f;  // 0.0 … 1.0
