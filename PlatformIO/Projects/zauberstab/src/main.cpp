@@ -42,12 +42,15 @@ void loop() {
 
 #elif defined(APP_WAND)
 // ---------------------------------------------------------------------------
-//  WAND: Taster drücken -> 2 s Geste (blau) -> Modell -> LED-Effekt
+//  WAND: Taster drücken -> 2 s Geste (blau) -> Modell -> Zauber
+//         (Sound + LED-Animation + Text auf dem OLED)
 //  Fallback ohne Taster: Taste 'g' im Serial Monitor (mit Countdown)
 // ---------------------------------------------------------------------------
 #include <string.h>
 #include "gesture.h"
 #include "effects.h"
+#include "sound.h"
+#include "display.h"
 
 static const uint8_t  BUTTON_PIN  = D1;    // Taster gegen GND
 static const uint32_t DEBOUNCE_MS = 30;    // Entprellzeit
@@ -63,23 +66,28 @@ static bool buttonStable(int level) {
   return true;
 }
 
-// Eine Geste aufnehmen, erkennen und den passenden Effekt zeigen
+// Eine Geste aufnehmen, erkennen und den passenden Zauber auslösen
 static void castSpell() {
+  displayStatus("Zaubere ...!");
   effectListening();                       // blau = ich höre zu
   GestureResult r = gestureCapture();
   Serial.printf("=> %s (%.0f %%)\n\n", r.label, r.confidence * 100);
 
   // Unsicher oder "nichts" -> kein Zauber
   if (!r.ok || r.confidence < MIN_CONFIDENCE || strcmp(r.label, "nichts") == 0) {
+    displaySpell("nichts");
     effectNichts();
   } else if (strcmp(r.label, "kreis") == 0) {
-    effectKreis();
+    displaySpell(r.label);
+    playSpell(LEVIOSA);                    // Kreis -> Wingardium Leviosa
   } else if (strcmp(r.label, "Peitsche") == 0) {
-    effectPeitsche();
+    displaySpell(r.label);
+    playSpell(LASSO);                      // Peitsche -> Lasso mit Knall
   } else {
     effectNichts();                        // unbekanntes Label
   }
   ledsOff();
+  displayStatus("Bereit");
 }
 
 void setup() {
@@ -88,10 +96,14 @@ void setup() {
   effectsInit();
   effectCalibrating();                     // lila = nicht bewegen
   delay(2000);                             // Zeit für den Serial Monitor
-  imuInit();
+  imuInit();                               // startet auch den I²C-Bus
+  displayInit();                           // OLED hängt am selben Bus
+  soundInit();
+  displayStatus("Bitte still halten");
   Serial.println("Kalibriere – Stab nicht bewegen ...");
   imuCalibrate();
   ledsOff();
+  displayStatus("Bereit");
   Serial.println("Bereit – Taster drücken (oder 'g' im Serial Monitor).");
 }
 
