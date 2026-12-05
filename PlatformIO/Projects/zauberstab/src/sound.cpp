@@ -5,6 +5,7 @@
 #include <ESP_I2S.h>
 #include "sound.h"
 #include "effects.h"
+#include "voice_leviosa.h"   // Sprachaufnahme "Wingardium Leviosa"
 
 static const int PIN_BCLK = D9;   // Bit-Takt
 static const int PIN_LRC  = D8;   // Links/Rechts-Takt (Word Select)
@@ -21,6 +22,35 @@ bool soundInit() {
                       I2S_SLOT_MODE_STEREO);
   Serial.printf("Audio: %s\n", audioOk ? "ok" : "FEHLER");
   return audioOk;
+}
+
+void playVoiceLeviosa() {
+  static_assert(VOICE_LEVIOSA_RATE == SAMPLE_RATE, "Sprachaufnahme hat falsche Abtastrate");
+  constexpr size_t FRAMES = SAMPLE_RATE / 100;  // 10 ms pro Schritt
+  static int16_t buf[FRAMES * 2];               // links + rechts
+
+  for (size_t pos = 0; pos < VOICE_LEVIOSA_LEN; pos += FRAMES) {
+    // LEDs: sanftes Lila, pulsiert mit der Lautstärke der Stimme
+    int32_t peak = 0;
+    size_t n = min(FRAMES, VOICE_LEVIOSA_LEN - pos);
+    for (size_t i = 0; i < n; i++) {
+      const int16_t v = VOICE_LEVIOSA[pos + i] * VOLUME;
+      buf[2 * i] = buf[2 * i + 1] = v;
+      peak = max(peak, (int32_t)abs(VOICE_LEVIOSA[pos + i]));
+    }
+    for (size_t i = n; i < FRAMES; i++) buf[2 * i] = buf[2 * i + 1] = 0;  // Rest still
+
+    const float glow = 0.15f + 0.85f * peak / 32767.0f;
+    for (int i = 0; i < NUM_PIXELS; i++) effectsSetPixel(i, 0.6f * glow, 0, glow);
+    effectsShow();
+
+    if (audioOk) {
+      audioOk = i2s.write((uint8_t *)buf, sizeof(buf)) == sizeof(buf);
+    } else {
+      delay(10);
+    }
+  }
+  ledsOff();
 }
 
 void playSpell(const Spell &spell) {

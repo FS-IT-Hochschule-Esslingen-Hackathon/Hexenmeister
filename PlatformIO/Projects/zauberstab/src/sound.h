@@ -10,5 +10,8 @@
 // I²S starten. false = Fehler (Zauber laufen dann ohne Ton weiter).
 bool soundInit();
 
+// Stimme "Wingardium Leviosa" (aus voice_leviosa.h), LEDs pulsieren lila
+void playVoiceLeviosa();
+
 // Spielt Klang + LED-Animation eines Zaubers synchron ab, danach LEDs aus.
 void playSpell(const Spell &spell);

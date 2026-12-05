@@ -79,7 +79,8 @@ static void castSpell() {
     effectNichts();
   } else if (strcmp(r.label, "kreis") == 0) {
     displaySpell(r.label);
-    playSpell(LEVIOSA);                    // Kreis -> Wingardium Leviosa
+    playVoiceLeviosa();                    // Stimme: "Wingardium Leviosa!"
+    playSpell(LEVIOSA);                    // danach Glocken + LED-Animation
   } else if (strcmp(r.label, "Peitsche") == 0) {
     displaySpell(r.label);
     playSpell(LASSO);                      // Peitsche -> Lasso mit Knall
