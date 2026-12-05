@@ -1,13 +1,13 @@
-// Recognizes wand movements from accelerometer and gyroscope values.
-// Works no matter how the sensor is mounted, because it tracks which way is up.
+// Erkennt Stabbewegungen aus Beschleunigungs- und Gyroskop-Werten.
+// Funktioniert unabhängig von der Einbaulage des Sensors, weil es verfolgt, wo oben ist.
 #pragma once
 #include <math.h>
 
-// --- Tuning: lower values make a gesture easier to trigger ---
-constexpr float PULL_SPEED = 1.5f;     // m/s downwards
-constexpr float CIRCLE_ANGLE = 290.0f;  // degrees of a full circle
-constexpr int WAVE_COUNT = 4;          // swings: left, right, left, right
-constexpr float WAVE_RATE = 120.0f;    // degrees/s per swing
+// --- Feineinstellung: kleinere Werte lösen eine Geste leichter aus ---
+constexpr float PULL_SPEED = 1.5f;     // m/s nach unten
+constexpr float CIRCLE_ANGLE = 290.0f;  // Grad für einen vollen Kreis
+constexpr int WAVE_COUNT = 4;          // Schwünge: links, rechts, links, rechts
+constexpr float WAVE_RATE = 120.0f;    // Grad/s pro Schwung
 
 struct Vec3 {
   float x = 0, y = 0, z = 0;
@@ -29,13 +29,13 @@ enum class Gesture { None, PullDown, Circle, Wave };
 
 class GestureDetector {
  public:
-  // restAccel: accelerometer value while the wand is held still.
+  // restAccel: Beschleunigungswert, während der Stab still gehalten wird.
   void begin(const Vec3 &restAccel) {
     up = restAccel.unit();
     clear();
   }
 
-  // Forgets the current movement but keeps track of which way is up.
+  // Vergisst die aktuelle Bewegung, merkt sich aber weiter, wo oben ist.
   void clear() {
     speed = downSpeed = calmTime = 0;
     turn = lastRate = Vec3();
@@ -44,7 +44,7 @@ class GestureDetector {
     waveAge = 0;
   }
 
-  // accel in g, gyro in degrees/s, dt in seconds.
+  // accel in g, gyro in Grad/s, dt in Sekunden.
   Gesture update(const Vec3 &accel, const Vec3 &gyro, float dt) {
     const float accelLen = accel.length();
     up = (up - (gyro * (float)(M_PI / 180)).cross(up) * dt).unit();
@@ -56,11 +56,11 @@ class GestureDetector {
     if (waveDone(gyro.dot(up), dt)) return finish(Gesture::Wave);
 
     speed += (accel.dot(up) - 1) * 9.81f * dt;
-    speed *= 1 - dt;  // slowly forget, so sensor errors don't add up
+    speed *= 1 - dt;  // langsam vergessen, damit sich Sensorfehler nicht aufsummieren
     downSpeed = fmaxf(downSpeed, -speed);
 
-    // A pull only counts once the wand stops, so that the downward half of a
-    // circle is not mistaken for one.
+    // Ein Zug zählt erst, wenn der Stab stillsteht, damit die untere Hälfte
+    // eines Kreises nicht für einen Zug gehalten wird.
     const bool calm = gyro.length() < 60 && fabsf(accelLen - 1) < 0.2f;
     calmTime = calm ? calmTime + dt : 0;
     if (calmTime >= 0.12f) {
@@ -76,7 +76,7 @@ class GestureDetector {
     return gesture;
   }
 
-  // While drawing a circle, the rotation axis itself turns by 360 degrees.
+  // Beim Kreiszeichnen dreht sich die Drehachse selbst um 360 Grad.
   bool circleDone(const Vec3 &gyro, float dt) {
     const float rate = gyro.length();
     peakRate = fmaxf(rate, peakRate * (1 - dt));
@@ -93,7 +93,7 @@ class GestureDetector {
     return turn.length() >= CIRCLE_ANGLE;
   }
 
-  // Counts fast swings that alternate between left and right.
+  // Zählt schnelle Schwünge, die zwischen links und rechts wechseln.
   bool waveDone(float yawRate, float dt) {
     waveAge += dt;
     if (waveAge > 0.6f) waves = waveSide = 0;

@@ -1,5 +1,5 @@
-// Sound and light effects of the spells.
-// sound(): one audio sample (-1..1) at time t. light(): color of one LED at time t.
+// Klang- und Lichteffekte der Zaubersprüche.
+// sound(): ein Audio-Sample (-1..1) zum Zeitpunkt t. light(): Farbe einer LED zum Zeitpunkt t.
 #pragma once
 #include <math.h>
 #include <stdint.h>
@@ -11,13 +11,13 @@ struct Rgb {
   float r, g, b;  // 0..1
 };
 
-// Sound generators; reset before each spell.
+// Klangerzeuger; wird vor jedem Zauber zurückgesetzt.
 struct Synth {
   float phase[NUM_PIXELS + 1] = {};
   uint32_t seed = 1;
   float smooth = 0;
 
-  // Sine wave (fast approximation), one voice per index.
+  // Sinus (schnelle Näherung), eine Stimme pro Index.
   float sine(int voice, float freq) {
     float &p = phase[voice];
     p += freq * (1.0f / SAMPLE_RATE);
@@ -31,7 +31,7 @@ struct Synth {
     return (int32_t)seed / 2147483648.0f;
   }
 
-  // Noise without the sharp highs, like wind.
+  // Rauschen ohne scharfe Höhen, klingt wie Wind.
   float wind() {
     smooth += 0.12f * (noise() - smooth);
     return smooth * 3;
@@ -45,8 +45,8 @@ struct Spell {
   Rgb (*light)(int pixel, float t);
 };
 
-// --- Lasso: spins faster and faster, then cracks like a whip ---
-constexpr float CRACK = 0.95f;  // seconds until the whip crack
+// --- Lasso: dreht immer schneller, dann knallt es wie eine Peitsche ---
+constexpr float CRACK = 0.95f;  // Sekunden bis zum Peitschenknall
 
 inline float lassoTurns(float t) { return 4 * t + 4 * t * t; }
 
@@ -63,20 +63,20 @@ inline float lassoSound(Synth &s, float t) {
 }
 
 inline Rgb lassoLight(int pixel, float t) {
-  if (t >= CRACK) {  // white flash that fades to orange
+  if (t >= CRACK) {  // weißer Blitz, der orange ausglüht
     const float d = t - CRACK;
     const float glow = expf(-4 * d), white = expf(-14 * d);
     return {glow, 0.4f * glow + 0.6f * white, white};
   }
-  // Golden comet with a tail
+  // Goldener Komet mit Schweif
   float behind = lassoTurns(t) - (float)pixel / NUM_PIXELS;
   behind -= floorf(behind);
   const float glow = expf(-6 * behind);
   return {glow, 0.5f * glow, 0};
 }
 
-// --- Wingardium Leviosa: floating bells, each note lights the next LED ---
-constexpr float NOTE_GAP = 0.2f;  // seconds between notes
+// --- Wingardium Leviosa: schwebende Glocken, jede Note lässt die nächste LED leuchten ---
+constexpr float NOTE_GAP = 0.2f;  // Sekunden zwischen den Noten
 
 inline float leviosaSound(Synth &s, float t) {
   static constexpr float NOTES[NUM_PIXELS] = {587.33f,  739.99f,  880.00f,  987.77f,
@@ -85,7 +85,7 @@ inline float leviosaSound(Synth &s, float t) {
   for (int i = 0; i < NUM_PIXELS; i++) {
     const float d = t - i * NOTE_GAP;
     if (d < 0) break;
-    // Fades out like a bell; expf() for 8 notes would be too slow here.
+    // Klingt aus wie eine Glocke; expf() für 8 Noten wäre hier zu langsam.
     float fade = 1 - 0.6f * d;
     if (fade <= 0) continue;
     fade *= fade;
@@ -102,11 +102,11 @@ inline Rgb leviosaLight(int pixel, float t) {
   const float d = t - pixel * NOTE_GAP;
   if (d < 0) return {0, 0, 0};
   const float glow = expf(-1.2f * d) * (0.7f + 0.3f * sinf(12 * t + 2 * pixel));
-  const float x = (float)pixel / (NUM_PIXELS - 1);  // purple -> cyan
+  const float x = (float)pixel / (NUM_PIXELS - 1);  // lila -> cyan
   return {0.7f * (1 - x) * glow, 0.7f * x * glow, glow};
 }
 
-// --- Lumos: a quick rise into a bright chime with warm white light ---
+// --- Lumos: schneller Anstieg zu einem hellen Glockenklang mit warmweißem Licht ---
 inline float lumosSound(Synth &s, float t) {
   const float rise = t < 0.15f ? t / 0.15f : 1;
   const float fade = expf(-3 * (t - 0.15f * rise));
