@@ -11,7 +11,7 @@ static const int PIN_BCLK = D9;   // Bit-Takt
 static const int PIN_LRC  = D8;   // Links/Rechts-Takt (Word Select)
 static const int PIN_DIN  = D10;  // Audiodaten
 
-static const float VOLUME = 0.3f;  // 0.0 … 1.0
+static const float VOLUME = 0.7f;  // 0.0 … 1.0
 
 static I2SClass i2s;
 static bool audioOk = false;
