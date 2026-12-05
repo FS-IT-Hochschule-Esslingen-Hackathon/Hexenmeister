@@ -56,12 +56,14 @@ struct Spell {
   Rgb (*light)(int pixel, float t);
 };
 
-// --- Lasso (Geste "Peitsche"): Hahn spannen, dann SCHUSS beim weißen Blitz ---
+// --- Incarcerus (Geste "Peitsche"): fesselt mit magischen Seilen.
+//     Klang: Hahn spannen, dann SCHUSS beim weißen Blitz.
+//     Licht: goldenes Seil kreist, dann weißer Blitz ---
 constexpr float CRACK = 0.95f;  // Sekunden bis zum Schuss (= weißer LED-Blitz)
 
-inline float lassoTurns(float t) { return 4 * t + 4 * t * t; }
+inline float incarcerusTurns(float t) { return 4 * t + 4 * t * t; }
 
-inline float lassoSound(Synth &s, float t) {
+inline float incarcerusSound(Synth &s, float t) {
   if (t < CRACK) {
     // Zwei kurze metallische Klicks (Hahn spannen), sonst Stille
     for (float click : {0.30f, 0.42f}) {
@@ -77,14 +79,14 @@ inline float lassoSound(Synth &s, float t) {
   return 0.7f * knall + 0.8f * wumms + 0.3f * grollen;
 }
 
-inline Rgb lassoLight(int pixel, float t) {
+inline Rgb incarcerusLight(int pixel, float t) {
   if (t >= CRACK) {  // weißer Blitz, glüht orange aus
     const float d = t - CRACK;
     const float glow = expf(-4 * d), white = expf(-14 * d);
     return {glow, 0.4f * glow + 0.6f * white, white};
   }
   // Goldener Komet mit Schweif
-  float behind = lassoTurns(t) - (float)pixel / NUM_PIXELS;
+  float behind = incarcerusTurns(t) - (float)pixel / NUM_PIXELS;
   behind -= floorf(behind);
   const float glow = expf(-6 * behind);
   return {glow, 0.5f * glow, 0};
@@ -122,5 +124,5 @@ inline Rgb leviosaLight(int pixel, float t) {
   return {0.7f * (1 - x) * glow, 0.7f * x * glow, glow};
 }
 
-constexpr Spell LASSO   = {"Lasso", 1.8f, lassoSound, lassoLight};
+constexpr Spell INCARCERUS = {"Incarcerus", 1.8f, incarcerusSound, incarcerusLight};
 constexpr Spell LEVIOSA = {"Wingardium Leviosa", 2.8f, leviosaSound, leviosaLight};

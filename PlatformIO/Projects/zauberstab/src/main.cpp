@@ -83,7 +83,7 @@ static void castSpell() {
     playSpell(LEVIOSA);                    // danach Glocken + LED-Animation
   } else if (strcmp(r.label, "Peitsche") == 0) {
     displaySpell(r.label);
-    playSpell(LASSO);                      // Peitsche -> Lasso mit Knall
+    playSpell(INCARCERUS);                 // Peitsche -> Incarcerus mit Schuss
   } else {
     effectNichts();                        // unbekanntes Label
   }
