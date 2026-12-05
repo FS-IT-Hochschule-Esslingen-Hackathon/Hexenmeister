@@ -28,6 +28,7 @@ static void printCentered(const char *text, int y, int size) {
 // Bildschirm leeren. false, wenn kein Display da ist.
 static bool startScreen() {
   if (!oledAddress) return false;
+  display.cp437(true);   // richtiger Zeichensatz: \x84 = ä
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
   return true;
@@ -56,14 +57,19 @@ void displayStatus(const char *status) {
 void displaySpell(const char *label) {
   if (!startScreen()) return;
   if (strcmp(label, "Peitsche") == 0) {
-    printCentered("LASSO!", 2, 3);
-    printCentered("Carpe Retractum", 29, 1);
+    // Incarcerus: Spruch + Wirkung, unten ein Seil mit Schlinge
+    printCentered("INCARCERUS", 0, 2);
+    printCentered("Fesselt den Gegner", 20, 1);
+    printCentered("mit magischen Seilen", 30, 1);
     display.drawLine(0, 62, 70, 52, SSD1306_WHITE);            // Seil
     display.drawRoundRect(70, 42, 56, 20, 10, SSD1306_WHITE);  // Schlinge
     display.drawRoundRect(71, 43, 54, 18, 9, SSD1306_WHITE);
   } else if (strcmp(label, "kreis") == 0) {
-    printCentered("Wingardium", 12, 2);
-    printCentered("Leviosa", 36, 2);
+    // Wingardium Leviosa: Spruch + Wirkung
+    printCentered("Wingardium", 0, 2);
+    printCentered("Leviosa", 18, 2);
+    printCentered("L\x84sst Dinge", 42, 1);
+    printCentered("schweben", 52, 1);
   } else {
     printCentered("...nichts", 20, 2);
   }
