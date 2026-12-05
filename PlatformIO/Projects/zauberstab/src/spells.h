@@ -56,21 +56,25 @@ struct Spell {
   Rgb (*light)(int pixel, float t);
 };
 
-// --- Lasso (Geste "Peitsche"): dreht immer schneller, dann Peitschenknall ---
-constexpr float CRACK = 0.95f;  // Sekunden bis zum Knall
+// --- Lasso (Geste "Peitsche"): Hahn spannen, dann SCHUSS beim weißen Blitz ---
+constexpr float CRACK = 0.95f;  // Sekunden bis zum Schuss (= weißer LED-Blitz)
 
 inline float lassoTurns(float t) { return 4 * t + 4 * t * t; }
 
 inline float lassoSound(Synth &s, float t) {
   if (t < CRACK) {
-    const float x = t / CRACK;
-    const float swirl = 0.5f + 0.5f * sinf(2 * (float)M_PI * lassoTurns(t));
-    return swirl * ((0.2f + 0.5f * x) * s.wind() +
-                    0.3f * s.sine(0, 220 + 500 * x + 120 * swirl));
+    // Zwei kurze metallische Klicks (Hahn spannen), sonst Stille
+    for (float click : {0.30f, 0.42f}) {
+      const float dt = t - click;
+      if (dt >= 0 && dt < 0.01f) return 0.5f * s.noise() * expf(-300 * dt);
+    }
+    return 0;
   }
   const float d = t - CRACK;
-  return 0.6f * s.noise() * expf(-45 * d) +
-         0.4f * s.sine(1, 180 + 500 * expf(-9 * d)) * expf(-5 * d);
+  const float knall  = s.noise() * expf(-60 * d);                    // scharfer Knall
+  const float wumms  = s.sine(1, 50 + 100 * expf(-20 * d)) * expf(-8 * d);  // tiefer Druck
+  const float grollen = s.wind() * expf(-6 * d);                     // Nachhall
+  return 0.7f * knall + 0.8f * wumms + 0.3f * grollen;
 }
 
 inline Rgb lassoLight(int pixel, float t) {
